@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}模拟考试 - 法考刷题系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-4"><i class="bi bi-file-earmark-text me-2"></i>模拟考试</h2>
+</div>
+
+<div class="row">
+    {% for key, config in exam_configs.items() %}
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">
+                    {% if key == 'objective' %}
+                    <i class="bi bi-list-check text-primary me-2"></i>
+                    {% elif key == 'subjective' %}
+                    <i class="bi bi-pencil-square text-warning me-2"></i>
+                    {% else %}
+                    <i class="bi bi-lightning-charge text-success me-2"></i>
+                    {% endif %}
+                    {{ config.title }}
+                </h5>
+                <p class="card-text text-muted">{{ config.description }}</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-secondary me-2">
+                            <i class="bi bi-file-earmark-text me-1"></i>{{ config.total_questions }} 题
+                        </span>
+                        <span class="badge bg-info">
+                            <i class="bi bi-clock me-1"></i>{{ config.time_limit }} 分钟
+                        </span>
+                    </div>
+                    <a href="{{ url_for('exam.start_exam', exam_type=key) }}" class="btn btn-primary">
+                        开始考试
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if completed_exams %}
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-clock-history me-2"></i>最近考试记录
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>考试名称</th>
+                        <th>题目数</th>
+                        <th>答对</th>
+                        <th>答错</th>
+                        <th>得分</th>
+                        <th>完成时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in completed_exams %}
+                    <tr>
+                        <td>{{ exam.title }}</td>
+                        <td>{{ exam.total_questions }}</td>
+                        <td><span class="text-success">{{ exam.correct_count }}</span></td>
+                        <td><span class="text-danger">{{ exam.wrong_count }}</span></td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if exam.score >= 60 else 'danger' }}">
+                                {{ exam.score|round(1) if exam.score else 0 }}分
+                            </span>
+                        </td>
+                        <td>{{ exam.completed_at.strftime('%Y-%m-%d %H:%M') if exam.completed_at }}</td>
+                        <td>
+                            <a href="{{ url_for('exam.result', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary">
+                                查看详情
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="text-center">
+            <a href="{{ url_for('exam.history') }}" class="text-decoration-none">
+                查看全部历史 <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

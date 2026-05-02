@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 法考刷题系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-4">欢迎回来，{{ current_user.username }}！</h2>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #2c5282;">{{ total_practice or 0 }}</div>
+            <div class="stat-label">练习次数</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #10b981;">{{ total_questions or 0 }}</div>
+            <div class="stat-label">练习题目</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #f59e0b;">{{ overall_accuracy }}%</div>
+            <div class="stat-label">正确率</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #ef4444;">{{ wrong_count or 0 }}</div>
+            <div class="stat-label">待复习错题</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning-charge me-2"></i>快速开始
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{{ url_for('question_bank.index') }}" class="btn btn-primary btn-lg">
+                        <i class="bi bi-bookshelf me-2"></i>题库练习
+                    </a>
+                    <a href="{{ url_for('practice.random_practice') }}" class="btn btn-success btn-lg">
+                        <i class="bi bi-shuffle me-2"></i>随机组卷
+                    </a>
+                    <a href="{{ url_for('exam.index') }}" class="btn btn-warning btn-lg">
+                        <i class="bi bi-file-earmark-text me-2"></i>模拟考试
+                    </a>
+                    {% if wrong_count > 0 %}
+                    <a href="{{ url_for('question_bank.practice_wrong') }}" class="btn btn-danger btn-lg">
+                        <i class="bi bi-exclamation-circle me-2"></i>错题练习
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history me-2"></i>最近练习记录
+            </div>
+            <div class="card-body">
+                {% if recent_exams %}
+                <div class="list-group list-group-flush">
+                    {% for exam in recent_exams %}
+                    <div class="list-group-item border-0 px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ exam.title }}</h6>
+                                <small class="text-muted">
+                                    {{ exam.completed_at.strftime('%Y-%m-%d %H:%M') if exam.completed_at }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-{{ 'success' if exam.score >= 60 else 'danger' }} rounded-pill fs-6">
+                                    {{ exam.score|round(1) if exam.score else 0 }}分
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('stats.index') }}" class="text-decoration-none">
+                        查看更多记录 <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <h5>暂无练习记录</h5>
+                    <p class="mb-0">开始您的第一次练习吧！</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-info-circle me-2"></i>系统说明
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="text-center p-3">
+                    <i class="bi bi-bookshelf" style="font-size: 2.5rem; color: #2c5282;"></i>
+                    <h5 class="mt-3">题库分类</h5>
+                    <p class="text-muted small">按法考科目分类管理题目，支持专项练习</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="text-center p-3">
+                    <i class="bi bi-shuffle" style="font-size: 2.5rem; color: #10b981;"></i>
+                    <h5 class="mt-3">随机组卷</h5>
+                    <p class="text-muted small">智能随机抽取题目，模拟真实考试环境</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="text-center p-3">
+                    <i class="bi bi-exclamation-circle" style="font-size: 2.5rem; color: #ef4444;"></i>
+                    <h5 class="mt-3">错题本</h5>
+                    <p class="text-muted small">自动记录错题，附带详细解析，支持专项复习</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="text-center p-3">
+                    <i class="bi bi-graph-up" style="font-size: 2.5rem; color: #f59e0b;"></i>
+                    <h5 class="mt-3">数据分析</h5>
+                    <p class="text-muted small">智能分析学习数据，识别知识薄弱点</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
