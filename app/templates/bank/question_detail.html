@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}题库管理 - 法考刷题系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-4"><i class="bi bi-bookshelf me-2"></i>题库管理</h2>
+</div>
+
+<div class="row">
+    {% if categories %}
+        {% for cat in categories %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-folder text-primary me-2"></i>{{ cat.name }}
+                    </h5>
+                    {% if cat.description %}
+                    <p class="card-text text-muted small">{{ cat.description }}</p>
+                    {% endif %}
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <span class="badge badge-category">
+                            <i class="bi bi-file-earmark-text me-1"></i>{{ cat.get_question_count() }} 题
+                        </span>
+                        <div>
+                            <a href="{{ url_for('question_bank.category_detail', category_id=cat.id) }}" class="btn btn-sm btn-outline-primary">
+                                查看
+                            </a>
+                            {% if cat.get_question_count() > 0 %}
+                            <a href="{{ url_for('question_bank.start_practice', category_id=cat.id) }}" class="btn btn-sm btn-primary">
+                                开始练习
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="col-12">
+        <div class="empty-state">
+            <i class="bi bi-folder-x"></i>
+            <h5>暂无题库分类</h5>
+            <p class="mb-0">请联系管理员添加题库分类</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

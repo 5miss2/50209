@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}薄弱点分析 - 法考刷题系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-4"><i class="bi bi-exclamation-triangle me-2"></i>薄弱点分析</h2>
+</div>
+
+{% if weaknesses %}
+    {% if high_priority %}
+    <div class="card mb-4 border-danger">
+        <div class="card-header bg-danger text-white">
+            <i class="bi bi-exclamation-circle me-2"></i>高优先级 - 急需加强
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for w in high_priority %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100 border-danger">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-folder text-danger me-2"></i>{{ w.category.name }}
+                            </h5>
+                            <div class="row text-center mb-3">
+                                <div class="col-6">
+                                    <div class="stat-number" style="color: #ef4444; font-size: 1.5rem;">{{ w.accuracy }}%</div>
+                                    <div class="stat-label">正确率</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="stat-number" style="color: #ef4444; font-size: 1.5rem;">{{ w.wrong_count }}</div>
+                                    <div class="stat-label">错题数</div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-danger" 
+                                        role="progressbar" 
+                                        style="width: {{ w.accuracy }}%;"
+                                        aria-valuenow="{{ w.accuracy }}" aria-valuemin="0" aria-valuemax="100">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-grid gap-2">
+                                <a href="{{ url_for('question_bank.start_practice', category_id=w.category.id) }}" class="btn btn-sm btn-danger">
+                                    <i class="bi bi-play-fill me-1"></i>加强练习
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if medium_priority %}
+    <div class="card mb-4 border-warning">
+        <div class="card-header bg-warning text-dark">
+            <i class="bi bi-exclamation-triangle me-2"></i>中优先级 - 需要关注
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for w in medium_priority %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100 border-warning">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-folder text-warning me-2"></i>{{ w.category.name }}
+                            </h5>
+                            <div class="row text-center mb-3">
+                                <div class="col-6">
+                                    <div class="stat-number" style="color: #f59e0b; font-size: 1.5rem;">{{ w.accuracy }}%</div>
+                                    <div class="stat-label">正确率</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="stat-number" style="color: #f59e0b; font-size: 1.5rem;">{{ w.wrong_count }}</div>
+                                    <div class="stat-label">错题数</div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" 
+                                        role="progressbar" 
+                                        style="width: {{ w.accuracy }}%;"
+                                        aria-valuenow="{{ w.accuracy }}" aria-valuemin="0" aria-valuemax="100">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-grid gap-2">
+                                <a href="{{ url_for('question_bank.start_practice', category_id=w.category.id) }}" class="btn btn-sm btn-warning text-dark">
+                                    <i class="bi bi-play-fill me-1"></i>加强练习
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if low_priority %}
+    <div class="card mb-4 border-success">
+        <div class="card-header bg-success text-white">
+            <i class="bi bi-check-circle me-2"></i>低优先级 - 掌握良好
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for w in low_priority %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100 border-success">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-folder text-success me-2"></i>{{ w.category.name }}
+                            </h5>
+                            <div class="row text-center mb-3">
+                                <div class="col-6">
+                                    <div class="stat-number" style="color: #10b981; font-size: 1.5rem;">{{ w.accuracy }}%</div>
+                                    <div class="stat-label">正确率</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="stat-number" style="color: #10b981; font-size: 1.5rem;">{{ w.wrong_count }}</div>
+                                    <div class="stat-label">错题数</div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-success" 
+                                        role="progressbar" 
+                                        style="width: {{ w.accuracy }}%;"
+                                        aria-valuenow="{{ w.accuracy }}" aria-valuemin="0" aria-valuemax="100">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-list me-2"></i>所有分类详细统计
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>分类</th>
+                            <th>练习题目</th>
+                            <th>答对</th>
+                            <th>正确率</th>
+                            <th>错题数</th>
+                            <th>优先级</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for w in weaknesses %}
+                        <tr>
+                            <td>{{ w.category.name }}</td>
+                            <td>{{ w.total_questions }}</td>
+                            <td><span class="text-success">{{ w.correct_count }}</span></td>
+                            <td>
+                                <span class="badge 
+                                    {% if w.accuracy >= 80 %}bg-success
+                                    {% elif w.accuracy >= 60 %}bg-warning
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ w.accuracy }}%
+                                </span>
+                            </td>
+                            <td><span class="text-danger">{{ w.wrong_count }}</span></td>
+                            <td>
+                                <span class="badge 
+                                    {% if w.priority == 'high' %}bg-danger
+                                    {% elif w.priority == 'medium' %}bg-warning
+                                    {% else %}bg-success{% endif %}">
+                                    {% if w.priority == 'high' %}高
+                                    {% elif w.priority == 'medium' %}中
+                                    {% else %}低{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('question_bank.start_practice', category_id=w.category.id) }}" class="btn btn-sm btn-outline-primary">
+                                    练习
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-trophy"></i>
+    <h5>暂无薄弱点数据</h5>
+    <p class="mb-0">完成练习后系统会自动分析您的知识薄弱点</p>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-center mt-4">
+    <a href="{{ url_for('stats.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>返回数据总览
+    </a>
+</div>
+{% endblock %}

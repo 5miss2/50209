@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}学习趋势 - 法考刷题系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-4"><i class="bi bi-graph-up me-2"></i>学习趋势</h2>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-calendar3 me-2"></i>近30天答题统计
+            </div>
+            <div class="card-body">
+                {% if chart_labels %}
+                <div class="chart-container">
+                    <canvas id="dailyChart"></canvas>
+                </div>
+                {% else %}
+                <div class="empty-state py-5">
+                    <i class="bi bi-graph-up"></i>
+                    <h5>暂无数据</h5>
+                    <p class="mb-0">开始练习后这里会显示您的学习趋势</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-text me-2"></i>最近考试趋势
+            </div>
+            <div class="card-body">
+                {% if exam_scores %}
+                <div class="chart-container">
+                    <canvas id="examChart"></canvas>
+                </div>
+                {% else %}
+                <div class="empty-state py-5">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <h5>暂无考试记录</h5>
+                    <p class="mb-0">参加模拟考试后这里会显示趋势</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if chart_labels or exam_scores %}
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-clock-history me-2"></i>详细记录
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% if chart_labels %}
+            <div class="col-lg-6">
+                <h6 class="mb-3">每日答题记录</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>答题数</th>
+                                <th>答对</th>
+                                <th>正确率</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for i in range(chart_labels|length) %}
+                            <tr>
+                                <td>{{ chart_labels[i] }}</td>
+                                <td>{{ chart_total[i] }}</td>
+                                <td class="text-success">{{ chart_correct[i] }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if chart_accuracy[i] >= 80 %}bg-success
+                                        {% elif chart_accuracy[i] >= 60 %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ chart_accuracy[i] }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if exam_scores %}
+            <div class="col-lg-6">
+                <h6 class="mb-3">最近考试记录</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>考试名称</th>
+                                <th>得分</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for i in range(exam_scores|length) %}
+                            <tr>
+                                <td>{{ exam_labels[i] }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if exam_scores[i] >= 60 %}bg-success
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ exam_scores[i] }}分
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-center mt-4">
+    <a href="{{ url_for('stats.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>返回数据总览
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if chart_labels %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dailyCtx = document.getElementById('dailyChart').getContext('2d');
+    const dailyChart = new Chart(dailyCtx, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [
+                {
+                    label: '答题数',
+                    data: {{ chart_total|safe }},
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: '答对',
+                    data: {{ chart_correct|safe }},
+                    borderColor: 'rgba(34, 197, 94, 1)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    {% if exam_scores %}
+    const examCtx = document.getElementById('examChart').getContext('2d');
+    const examChart = new Chart(examCtx, {
+        type: 'line',
+        data: {
+            labels: {{ exam_labels|safe }},
+            datasets: [{
+                label: '得分',
+                data: {{ exam_scores|safe }},
+                borderColor: 'rgba(99, 102, 241, 1)',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+    {% endif %}
+});
+</script>
+{% endif %}
+{% endblock %}

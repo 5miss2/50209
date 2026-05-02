@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}随机练习 - 法考刷题系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-4"><i class="bi bi-shuffle me-2"></i>随机组卷练习</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-5">
+                <form method="POST">
+                    <div class="mb-4">
+                        <label class="form-label">选择题库分类</label>
+                        <select class="form-select" name="category_id">
+                            <option value="">-- 全部题库 --</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">不选择则从所有题库中随机抽取</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">题目数量</label>
+                        <select class="form-select" name="num_questions">
+                            <option value="5">5 题</option>
+                            <option value="10" selected>10 题</option>
+                            <option value="20">20 题</option>
+                            <option value="30">30 题</option>
+                            <option value="50">50 题</option>
+                        </select>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-play-fill me-2"></i>开始练习
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
