@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}考试历史 - 法考刷题系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-4"><i class="bi bi-clock-history me-2"></i>考试历史</h2>
+</div>
+
+{% if exams %}
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>考试名称</th>
+                        <th>题目数</th>
+                        <th>答对</th>
+                        <th>答错</th>
+                        <th>得分</th>
+                        <th>完成时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in exams %}
+                    <tr>
+                        <td>{{ exam.title }}</td>
+                        <td>{{ exam.total_questions }}</td>
+                        <td><span class="text-success">{{ exam.correct_count or 0 }}</span></td>
+                        <td><span class="text-danger">{{ exam.wrong_count or 0 }}</span></td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if exam.score and exam.score >= 60 else 'danger' }}">
+                                {{ exam.score|round(1) if exam.score else 0 }}分
+                            </span>
+                        </td>
+                        <td>{{ exam.completed_at.strftime('%Y-%m-%d %H:%M') if exam.completed_at else '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('exam.result', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary">
+                                查看详情
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-inbox"></i>
+    <h5>暂无考试记录</h5>
+    <p class="mb-0">开始模拟考试后这里会显示您的考试历史</p>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-center mt-4">
+    <a href="{{ url_for('exam.index') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>开始新考试
+    </a>
+</div>
+{% endblock %}

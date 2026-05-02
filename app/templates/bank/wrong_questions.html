@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}错题本 - 法考刷题系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2 class="mb-0"><i class="bi bi-file-earmark-x me-2"></i>错题本</h2>
+        {% if wrongs %}
+        <a href="{{ url_for('question_bank.practice_wrong') }}" class="btn btn-danger">
+            <i class="bi bi-play-fill me-1"></i>错题专项练习
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if wrongs %}
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <div class="stat-number" style="color: #ef4444; font-size: 2rem;">{{ wrongs|length }}</div>
+                <div class="stat-label">总错题数</div>
+            </div>
+        </div>
+    </div>
+    {% set category_counts = {} %}
+    {% for w in wrongs %}
+        {% set cat_name = w.question.category.name %}
+        {% if cat_name not in category_counts %}
+            {% set _ = category_counts.update({cat_name: 0}) %}
+        {% endif %}
+        {% set _ = category_counts.update({cat_name: category_counts[cat_name] + 1}) %}
+    {% endfor %}
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <div class="stat-number" style="color: #f59e0b; font-size: 2rem;">{{ category_counts|length }}</div>
+                <div class="stat-label">涉及分类数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                {% set max_wrong = 0 %}
+                {% for w in wrongs %}
+                    {% if w.wrong_count > max_wrong %}
+                        {% set max_wrong = w.wrong_count %}
+                    {% endif %}
+                {% endfor %}
+                <div class="stat-number" style="color: #dc2626; font-size: 2rem;">{{ max_wrong }}</div>
+                <div class="stat-label">最高错误次数</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for wrong in wrongs %}
+<div class="card mb-4">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <span class="badge 
+                    {% if wrong.question.question_type == 'single' %}bg-info{% else %}bg-warning{% endif %} me-2">
+                    {% if wrong.question.question_type == 'single' %}单选{% else %}多选{% endif %}
+                </span>
+                <span class="badge bg-primary">
+                    <i class="bi bi-folder me-1"></i>{{ wrong.question.category.name }}
+                </span>
+                <span class="badge bg-danger ms-2">
+                    错误次数: {{ wrong.wrong_count }}
+                </span>
+            </div>
+            <small class="text-muted">
+                {{ wrong.updated_at.strftime('%Y-%m-%d %H:%M') if wrong.updated_at else wrong.created_at.strftime('%Y-%m-%d %H:%M') }}
+            </small>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="question-content mb-3">
+            {{ wrong.question.content }}
+        </div>
+        
+        <div class="answers-section mb-3">
+            {% set correct_answers = [] %}
+            {% for answer in wrong.question.answers %}
+                {% if answer.is_correct %}
+                    {% set _ = correct_answers.append(answer) %}
+                {% endif %}
+            {% endfor %}
+            
+            {% for answer in wrong.question.answers %}
+            {% set is_user_answer = wrong.last_answer and answer.id|string in wrong.last_answer.split(',') %}
+            {% set is_correct_answer = answer in correct_answers %}
+            
+            <div class="answer-option 
+                {% if is_correct_answer %}correct{% elif is_user_answer %}wrong{% endif %}
+                p-3 mb-2 border rounded">
+                <div class="d-flex align-items-start">
+                    <span class="answer-label fw-bold me-2">
+                        {% if is_correct_answer %}
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        {% elif is_user_answer %}
+                        <i class="bi bi-x-circle-fill text-danger"></i>
+                        {% endif %}
+                        {{ answer.option_label }}.
+                    </span>
+                    <span>{{ answer.content }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% if wrong.question.explanation %}
+        <div class="explanation-box">
+            <h6 class="fw-bold mb-2">
+                <i class="bi bi-info-circle text-warning me-1"></i>解析
+            </h6>
+            <p class="mb-0">{{ wrong.question.explanation }}</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-trophy"></i>
+    <h5>暂无错题</h5>
+    <p class="mb-0">太棒了！您目前没有需要复习的错题</p>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-center mt-4">
+    <a href="{{ url_for('question_bank.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>返回题库
+    </a>
+</div>
+{% endblock %}

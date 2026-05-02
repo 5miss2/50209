@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}分类统计 - 法考刷题系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-4"><i class="bi bi-folder me-2"></i>按分类统计</h2>
+</div>
+
+{% if category_stats %}
+<div class="row">
+    {% for stat in category_stats %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-folder text-primary me-2"></i>{{ stat.category.name }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col-4">
+                        <div class="stat-number" style="color: #2c5282; font-size: 1.5rem;">{{ stat.total_questions or 0 }}</div>
+                        <div class="stat-label">练习题目</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-number" style="color: #10b981; font-size: 1.5rem;">{{ stat.correct_count or 0 }}</div>
+                        <div class="stat-label">答对</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-number 
+                            {% if stat.accuracy >= 60 %}text-success{% else %}text-danger{% endif %}" 
+                            style="font-size: 1.5rem;">{{ stat.accuracy }}%</div>
+                        <div class="stat-label">正确率</div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>正确率</span>
+                        <span>{{ stat.accuracy }}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar 
+                            {% if stat.accuracy >= 80 %}bg-success
+                            {% elif stat.accuracy >= 60 %}bg-warning
+                            {% else %}bg-danger{% endif %}" 
+                            role="progressbar" 
+                            style="width: {{ stat.accuracy }}%;"
+                            aria-valuenow="{{ stat.accuracy }}" aria-valuemin="0" aria-valuemax="100">
+                        </div>
+                    </div>
+                </div>
+                
+                {% if stat.wrong_count > 0 %}
+                <div class="text-center">
+                    <span class="badge bg-danger">
+                        <i class="bi bi-exclamation-circle me-1"></i>{{ stat.wrong_count }} 道错题待复习
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-transparent">
+                <div class="d-grid gap-2">
+                    {% if stat.total_questions > 0 %}
+                    <a href="{{ url_for('question_bank.start_practice', category_id=stat.category.id) }}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-play-fill me-1"></i>开始练习
+                    </a>
+                    {% endif %}
+                    {% if stat.wrong_count > 0 %}
+                    <a href="{{ url_for('stats.wrong_questions_detail') }}" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-file-earmark-x me-1"></i>查看错题
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-inbox"></i>
+    <h5>暂无练习数据</h5>
+    <p class="mb-0">开始练习后这里会显示您的分类统计数据</p>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-center mt-4">
+    <a href="{{ url_for('stats.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>返回数据总览
+    </a>
+</div>
+{% endblock %}

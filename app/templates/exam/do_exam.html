@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}模拟考试 - 法考刷题系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .answer-option input[type="radio"],
+    .answer-option input[type="checkbox"] {
+        transform: scale(1.2);
+        margin-top: 2px;
+    }
+    .progress-bar-animated {
+        transition: width 0.3s ease;
+    }
+    .timer-display {
+        font-family: monospace;
+        font-size: 1.5rem;
+        font-weight: bold;
+        padding: 10px 20px;
+        border-radius: 8px;
+        background: #f8f9fa;
+    }
+    .timer-display.warning {
+        background: #fff3cd;
+        color: #856404;
+        animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h3 class="mb-1">{{ exam.title }}</h3>
+            <small class="text-muted">
+                第 {{ current_index + 1 }} 题 / 共 {{ total }} 题
+                {% if question.question_type == 'multiple' %}
+                    <span class="badge bg-warning ms-2">多选题</span>
+                {% else %}
+                    <span class="badge bg-info ms-2">单选题</span>
+                {% endif %}
+            </small>
+        </div>
+        <div class="text-end">
+            {% if remaining_time is not none %}
+            <div class="timer-display {% if remaining_time < 300 %}warning{% endif %}" id="timer">
+                <i class="bi bi-clock me-1"></i>
+                <span id="time-display">{{ remaining_time // 60 }}:{{ "%02d"|format(remaining_time % 60) }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="progress mt-3" style="height: 8px;">
+        <div class="progress-bar progress-bar-animated" role="progressbar" 
+             style="width: {{ (answered / total * 100) if total > 0 else 0 }}%"
+             aria-valuenow="{{ answered }}" aria-valuemin="0" aria-valuemax="{{ total }}">
+        </div>
+    </div>
+    <small class="text-muted">已完成 {{ answered }} / {{ total }} 题</small>
+</div>
+
+<form method="POST" action="{{ url_for('exam.submit_answer', exam_id=exam.id) }}" id="answer-form">
+    <input type="hidden" name="question_id" value="{{ question.id }}">
+    <input type="hidden" name="index" value="{{ current_index }}">
+    <input type="hidden" name="action" value="next" id="action-input">
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="mb-4">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="badge 
+                        {% if question.difficulty == 1 %}badge-difficulty-easy
+                        {% elif question.difficulty == 2 %}badge-difficulty-medium
+                        {% else %}badge-difficulty-hard{% endif %} me-2">
+                        {% if question.difficulty == 1 %}简单
+                        {% elif question.difficulty == 2 %}中等
+                        {% else %}困难{% endif %}
+                    </span>
+                    <span class="badge badge-category">
+                        <i class="bi bi-folder me-1"></i>{{ question.category.name }}
+                    </span>
+                </div>
+                
+                <div class="question-content">
+                    {{ question.content }}
+                </div>
+            </div>
+            
+            <div class="answers-section">
+                {% for answer in answers %}
+                <label class="answer-option d-flex align-items-start p-3 mb-2 border rounded cursor-pointer">
+                    <input type="{% if question.question_type == 'multiple' %}checkbox{% else %}radio{% endif %}" 
+                           name="answer" 
+                           value="{{ answer.id }}"
+                           class="me-3 mt-1"
+                           {% if exam_question.user_answer and answer.id|string in exam_question.user_answer.split(',') %}checked{% endif %}>
+                    <div>
+                        <span class="answer-label fw-bold">{{ answer.option_label }}.</span>
+                        {{ answer.content }}
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            {% if current_index > 0 %}
+            <button type="submit" class="btn btn-outline-secondary" onclick="setAction('prev')">
+                <i class="bi bi-arrow-left me-1"></i>上一题
+            </button>
+            {% endif %}
+        </div>
+        
+        <div class="d-flex gap-2">
+            {% if current_index < total - 1 %}
+            <button type="submit" class="btn btn-primary" onclick="setAction('next')">
+                下一题<i class="bi bi-arrow-right ms-1"></i>
+            </button>
+            {% endif %}
+            
+            {% if current_index == total - 1 %}
+            <button type="submit" class="btn btn-success" onclick="setAction('submit')">
+                <i class="bi bi-check-circle me-1"></i>提交答卷
+            </button>
+            {% else %}
+            <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#submitModal">
+                <i class="bi bi-check-circle me-1"></i>提前交卷
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-grid me-2"></i>题目导航
+    </div>
+    <div class="card-body">
+        <div class="question-nav">
+            {% for i in range(total) %}
+            <a href="{{ url_for('exam.exam_question', exam_id=exam.id, index=i) }}" 
+               class="question-nav-item 
+                      {% if i == current_index %}current
+                      {% elif i < answered %}answered{% else %}pending{% endif %}">
+                {{ i + 1 }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认交卷</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>您已完成 <strong>{{ answered }} / {{ total }}</strong> 道题目</p>
+                <p>确定要提前交卷吗？未作答的题目将被视为答错。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">继续答题</button>
+                <button type="submit" form="answer-form" class="btn btn-success" onclick="setAction('submit')">
+                    确认交卷
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setAction(action) {
+    document.getElementById('action-input').value = action;
+}
+
+document.querySelectorAll('.answer-option').forEach(option => {
+    option.addEventListener('click', function(e) {
+        if (e.target.tagName !== 'INPUT') {
+            const input = this.querySelector('input');
+            if (input.type === 'checkbox') {
+                input.checked = !input.checked;
+            } else {
+                input.checked = true;
+            }
+            input.dispatchEvent(new Event('change'));
+        }
+    });
+});
+
+document.querySelectorAll('.answer-option input').forEach(input => {
+    input.addEventListener('change', function() {
+        const parent = this.closest('.answer-option');
+        if (this.type === 'radio') {
+            document.querySelectorAll('.answer-option').forEach(o => {
+                o.classList.remove('selected');
+            });
+        }
+        if (this.checked) {
+            parent.classList.add('selected');
+        } else {
+            parent.classList.remove('selected');
+        }
+    });
+});
+
+document.querySelectorAll('.answer-option input:checked').forEach(input => {
+    input.closest('.answer-option').classList.add('selected');
+});
+
+{% if remaining_time is not none %}
+let timeLeft = {{ remaining_time }};
+const timerDisplay = document.getElementById('time-display');
+const timerElement = document.getElementById('timer');
+
+function updateTimer() {
+    if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        alert('时间到！系统将自动交卷。');
+        setAction('submit');
+        document.getElementById('answer-form').submit();
+        return;
+    }
+    
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    
+    if (timeLeft < 300) {
+        timerElement.classList.add('warning');
+    }
+    
+    timeLeft--;
+}
+
+const timerInterval = setInterval(updateTimer, 1000);
+{% endif %}
+</script>
+{% endblock %}
