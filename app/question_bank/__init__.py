@@ -27,7 +27,12 @@ def category_detail(category_id):
 @login_required
 def question_detail(question_id):
     question = Question.query.get_or_404(question_id)
-    return render_template('bank/question_detail.html', question=question)
+    answers = Answer.query.filter_by(question_id=question.id).order_by('option_label').all()
+    correct_answers = [a for a in answers if a.is_correct]
+    return render_template('bank/question_detail.html', 
+                          question=question, 
+                          answers=answers,
+                          correct_answers=correct_answers)
 
 @question_bank.route('/practice/<int:category_id>')
 @login_required
@@ -66,7 +71,26 @@ def start_practice(category_id):
 @login_required
 def wrong_questions():
     wrongs = WrongQuestion.query.filter_by(user_id=current_user.id).all()
-    return render_template('bank/wrong_questions.html', wrongs=wrongs)
+    
+    category_counts = {}
+    max_wrong = 0
+    
+    for w in wrongs:
+        if w.question:
+            cat_name = w.question.category.name
+            if cat_name not in category_counts:
+                category_counts[cat_name] = 0
+            category_counts[cat_name] += 1
+            if w.wrong_count > max_wrong:
+                max_wrong = w.wrong_count
+    
+    category_count = len(category_counts)
+    
+    return render_template('bank/wrong_questions.html', 
+                          wrongs=wrongs,
+                          category_counts=category_counts,
+                          category_count=category_count,
+                          max_wrong=max_wrong)
 
 @question_bank.route('/wrong/practice')
 @login_required
@@ -77,7 +101,11 @@ def practice_wrong():
         flash('暂无错题需要练习', 'warning')
         return redirect(url_for('question_bank.wrong_questions'))
     
-    questions = [w.question for w in wrongs]
+    questions = [w.question for w in wrongs if w.question]
+    
+    if not questions:
+        flash('所有关联的题目已被删除，暂无错题可练习', 'warning')
+        return redirect(url_for('question_bank.wrong_questions'))
     
     exam = Exam(
         user_id=current_user.id,
